@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -20,6 +20,7 @@
   #gameBack { pointer-events:auto; color:#fff2c4; border:1px solid #e2cf8b99; cursor:pointer; font: bold 13px Tahoma; }
   #message { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; background:linear-gradient(135deg,#07110dcf,#102315b8); padding:24px; backdrop-filter:blur(3px); }
   #message.show { display:flex; z-index:20; }
+  #rotateNotice { display:none; }
   .panel { max-width:500px; background:linear-gradient(145deg,#2d412c,#14251d); border:2px solid #e4c45f; padding:24px; border-radius:16px; box-shadow:0 10px 40px #000b,inset 0 0 22px #d7c45818; }
   .panel h2 { margin:0 0 10px; color:#ffe277; font-size:clamp(22px,5vw,34px); text-shadow:0 2px 12px #e1bb3570; }
   .panel p { color:#e8e2c5; line-height:1.8; }
@@ -68,8 +69,39 @@ html, body { overscroll-behavior: none; }
   body.playing canvas { width:100%; height:100%; object-fit:fill; }
   body.playing .hud { top:max(8px,env(safe-area-inset-top)); left:max(8px,env(safe-area-inset-left)); right:max(8px,env(safe-area-inset-right)); justify-content:space-between; }
   body.playing .badge { font-size:clamp(10px,2.8vw,14px); }
-  body.playing .touch { position:fixed; bottom:max(12px,env(safe-area-inset-bottom)); left:max(10px,env(safe-area-inset-left)); right:max(10px,env(safe-area-inset-right)); width:auto; padding:0; }
+  body.playing .touch { position:fixed; bottom:max(10px,env(safe-area-inset-bottom)); left:max(10px,env(safe-area-inset-left)); right:max(10px,env(safe-area-inset-right)); width:auto; padding:0; }
+  body.playing .hud { flex-wrap:nowrap; align-items:flex-start; }
+  body.playing .badge { padding:4px 6px; font-size:clamp(9px,2.4vw,13px); white-space:nowrap; }
+  body.playing #objective { max-width:31vw; overflow:hidden; text-overflow:ellipsis; }
+  body.playing .touch button { min-width:clamp(50px,12vw,72px); width:clamp(50px,12vw,72px); height:clamp(50px,12dvh,72px); font-size:clamp(19px,5vh,27px); }
+  body.playing .touch .jump { min-width:clamp(72px,15vw,94px); width:clamp(72px,15vw,94px); height:clamp(48px,10dvh,58px); font-size:clamp(13px,3.5vh,16px); }
+  body.playing .touch .shoot { min-width:clamp(72px,15vw,94px); width:clamp(72px,15vw,94px); height:clamp(56px,12dvh,72px); font-size:clamp(14px,3.8vh,17px); }
+  body.playing .touch .cluster { gap:clamp(6px,2vw,12px); }
+  body.playing .touch .action-stack { gap:clamp(5px,1.5vh,9px); }
   body.playing #message { position:fixed; }
+  body.playing #rotateNotice { display:none; }
+}
+@media (orientation: portrait) and (max-width: 900px) {
+  body.playing #rotateNotice { position:fixed; inset:0; z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px; text-align:center; color:#fff2c4; font: bold 18px Tahoma, sans-serif; background:linear-gradient(145deg,#101a18f5,#24392df5); }
+  #rotateNotice .rotateIcon { font-size:58px; display:inline-block; animation:turnPhone 1.8s ease-in-out infinite alternate; }
+  @keyframes turnPhone { from { transform:rotate(0deg); } to { transform:rotate(90deg); } }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body.playing .gamebox, body.playing canvas { width:100vw; height:100dvh; }
+  body.playing .hud { top:max(5px,env(safe-area-inset-top)); }
+  body.playing .touch { bottom:max(6px,env(safe-area-inset-bottom)); }
+  body.playing .touch button { height:clamp(46px,16dvh,62px); }
+  body.playing .touch .jump { height:clamp(42px,12dvh,50px); }
+  body.playing .touch .shoot { height:clamp(48px,15dvh,62px); }
+  body.playing .touch .action-stack { gap:4px; }
+  body.playing #rotateNotice { display:none; }
+}
+@media (orientation: landscape) and (min-height: 501px) {
+  body.playing #rotateNotice { display:none; }
+}
+@media (pointer: coarse) {
+  html, body { touch-action: manipulation; }
+  button { -webkit-tap-highlight-color: transparent; user-select:none; -webkit-user-select:none; }
 }
 #health { letter-spacing:1px; }
 
@@ -77,11 +109,12 @@ html, body { overscroll-behavior: none; }
 </head>
 <body>
 <div class="app-head"><h1>🍌 موز جنگجو</h1><button id="closeMiniapp" type="button">بستن برنامک</button></div>
-<p class="sub">سه مرحله‌ی اکشن: جنگل، بیابان و قله‌ی یخی</p>
+<p class="sub">پنج مرحله‌ی اکشن: جنگل، بیابان، قله‌ی یخی، شهر متروکه و آتشفشان</p>
 <div class="gamebox">
   <canvas id="game" width="960" height="540" aria-label="بازی اکشن جنگل"></canvas>
-  <div class="hud"><button class="badge" id="gameBack" type="button" aria-label="بازگشت به منو">↩ منو</button><div class="badge" id="health">❤️❤️❤️</div><div class="badge" id="objective">مرحله ۱ از ۳ · جنگل سبز</div><div class="badge" id="score">امتیاز: ۰</div></div>
-  <div id="message" class="show"><div class="panel"><h2 id="resultTitle">موزِ جنگجو!</h2><p id="resultText">سه مرحله‌ی تازه در انتظارته: جنگل، بیابان و قله‌ی یخی 🍌<br>با دکمه‌ها حرکت کن، بپر و شلیک کن تا به خروج هر مرحله برسی.</p><button id="restart">شروع بازی</button></div></div>
+  <div id="rotateNotice" role="status"><span class="rotateIcon">📱</span><span>برای بازی، گوشی را افقی نگه دار</span></div>
+  <div class="hud"><button class="badge" id="gameBack" type="button" aria-label="بازگشت به منو">↩ منو</button><div class="badge" id="health">❤️❤️❤️</div><div class="badge" id="objective">مرحله ۱ از ۵ · جنگل سبز</div><div class="badge" id="ammo">تیر ۰/۱۵</div><div class="badge" id="score">امتیاز: ۰</div></div>
+  <div id="message" class="show"><div class="panel"><h2 id="resultTitle">موزِ جنگجو!</h2><p id="resultText">پنج مرحله‌ی اکشن در انتظارته 🍌<br>هر مرحله را با سه جون شروع می‌کنی؛ قلب وسط مسیر را بگیر و مراقب پهپادها باش!</p><button id="restart">شروع بازی</button></div></div>
 </div>
 <div class="help">حرکت: <b>← →</b> یا <b>A / D</b> &nbsp;|&nbsp; پرش: <b>↑</b> یا <b>W</b> &nbsp;|&nbsp; شلیک: <b>Space</b> &nbsp;|&nbsp; هدف: دشمن‌ها را رد کن و به پرچم خروج برس.</div>
 <div class="touch" aria-label="کنترل لمسی">
@@ -95,9 +128,12 @@ html, body { overscroll-behavior: none; }
  const stages=[
    {name:'جنگل سبز',sky:['#5e9f9d','#a7c58b','#d8cc82'],hills:['#8faa70','#64865d'],ground:'#405b36',edge:'#a1a05a',platform:'#564d36',tree:'#315844'},
    {name:'بیابان سرخ',sky:['#6c9cba','#e7b66e','#ed8e51'],hills:['#c99558','#99573e'],ground:'#925638',edge:'#e8ad56',platform:'#75503a',tree:'#37644a'},
-   {name:'قله‌ی یخی',sky:['#426b9d','#9fc9d2','#e1e9d8'],hills:['#86aeb4','#547a91'],ground:'#587985',edge:'#d5eee4',platform:'#536b75',tree:'#315c62'}
+   {name:'قله‌ی یخی',sky:['#426b9d','#9fc9d2','#e1e9d8'],hills:['#86aeb4','#547a91'],ground:'#587985',edge:'#d5eee4',platform:'#536b75',tree:'#315c62'},
+   {name:'شهر متروکه',sky:['#3e5874','#9c8a77','#dfaa78'],hills:['#77706b','#4f5a5a'],ground:'#4c4c45',edge:'#c5a071',platform:'#4d4943',tree:'#59614f'},
+   {name:'آتشفشان',sky:['#472e54','#b75142','#ef9a46'],hills:['#9a5745','#493b49'],ground:'#46363a',edge:'#ffb14c',platform:'#554044',tree:'#3b373d'}
  ];
  const keys={}; let camera=0, score=0, ended=false, started=false, last=0, stageIndex=0, advancePending=false, healthPickup=null;
+ let stageStars=[0,0,0,0,0], drones=[], droneSpawnTimer=8, shotsInWindow=0, shotWindowStart=0, shootingLockedUntil=0, lastEndWasWin=false;
  const player={x:90,y:ground-48,w:32,h:48,vx:0,vy:0,face:1,hp:3,onGround:true,inv:0,cool:0};
  let bullets=[], enemyShots=[], enemies=[], particles=[];
  const trees=[];
@@ -106,24 +142,32 @@ html, body { overscroll-behavior: none; }
  const enemySets=[
    [330,410,610,760,920,1080,1190,1350,1510,1690,1830,1980,2130,2280,2440,2580],
    [280,490,650,820,1010,1190,1380,1570,1750,1940,2130,2320,2510],
-   [350,560,740,920,1100,1280,1470,1650,1840,2020,2200,2390,2580]
+   [350,560,740,920,1100,1280,1470,1650,1840,2020,2200,2390,2580],
+   [300,470,640,810,990,1170,1360,1540,1730,1920,2110,2300,2490,2630],
+   [300,450,620,800,980,1160,1340,1520,1710,1900,2090,2280,2470,2630]
  ];
- function init(){score=0;stageIndex=0;player.hp=3;startStage(0);}
+ function init(){score=0;stageIndex=0;stageStars=[0,0,0,0,0];player.hp=3;startStage(0);}
  function startStage(index){
-   enterFullscreen();stageIndex=index;player.x=90;player.y=ground-player.h;player.vx=0;player.vy=0;player.hp=Math.max(player.hp,2);player.face=1;player.inv=0;player.cool=0;
-   bullets=[];enemyShots=[];particles=[];camera=0;ended=false;started=true;advancePending=false;document.body.classList.add('playing');
+   enterFullscreen();stageIndex=index;player.x=90;player.y=ground-player.h;player.vx=0;player.vy=0;player.hp=3;player.face=1;player.inv=0;player.cool=0;
+   bullets=[];enemyShots=[];particles=[];drones=[];droneSpawnTimer=8;shotsInWindow=0;shotWindowStart=performance.now();shootingLockedUntil=0;camera=0;ended=false;started=true;advancePending=false;lastEndWasWin=false;document.body.classList.add('playing');
+   try{if(location.hash!=='#play')history.pushState({bananaGame:true},'',location.pathname+location.search+'#play');}catch(e){}
    platforms=[{x:480,y:365,w:100,h:16},{x:900,y:330,w:130,h:16},{x:1430,y:380,w:115,h:16},{x:1970,y:345,w:140,h:16}].map((p,i)=>({...p,y:p.y+(index===1?20:index===2?-15:0)}));
-   const latePlatform=platforms[3];healthPickup={x:latePlatform.x+latePlatform.w/2-13,y:latePlatform.y-30,w:26,h:28,collected:false};
+   const middlePlatform=platforms[2];healthPickup={x:middlePlatform.x+middlePlatform.w/2-13,y:middlePlatform.y-30,w:26,h:28,collected:false};
    enemies=enemySets[index].map((x,i)=>({x,y:ground-43,w:30,h:43,hp:(i+index)%3===0?2:1,dir:i%2?1:-1,base:x,range:65+(i%3)*22,shoot:.65+(i%4)*.18,alive:true}));
-   document.getElementById('restart').textContent='شروع بازی';document.getElementById('closeMiniapp').textContent='بستن برنامک';showEitaaBackButton(true);document.getElementById('message').classList.remove('show');updateHud();last=performance.now();requestAnimationFrame(loop);
+   document.getElementById('restart').textContent='شروع بازی';document.getElementById('closeMiniapp').textContent='بازگشت به منو';showEitaaBackButton(true);document.getElementById('message').classList.remove('show');updateHud();last=performance.now();requestAnimationFrame(loop);
  }
- function updateHud(){document.getElementById('health').textContent='❤️'.repeat(Math.max(0,player.hp))+'🖤'.repeat(Math.max(0,5-player.hp));document.getElementById('score').textContent='امتیاز: '+score;document.getElementById('objective').textContent='مرحله '+(stageIndex+1)+' از '+stages.length+' · '+(stages[stageIndex]?.name||'');}
- function end(win){if(ended)return;ended=true;started=false;document.body.classList.remove('playing');leaveFullscreen();showEitaaBackButton(false);advancePending=win&&stageIndex<stages.length-1;
-   if(advancePending){document.getElementById('resultTitle').textContent='مرحله پاک‌سازی شد!';document.getElementById('resultText').textContent='آفرین! مرحله‌ی «'+stages[stageIndex].name+'» را تمام کردی. مرحله‌ی بعدی محیط و دشمن‌های تازه دارد.';document.getElementById('restart').textContent='رفتن به مرحله بعد';}
-   else {document.getElementById('resultTitle').textContent=win?'قهرمان همه‌ی مراحل شدی!':'ماموریت ناموفق';document.getElementById('resultText').textContent=win?'موزِ جنگجو تمام مراحل را فتح کرد! امتیاز: '+score:'سلامتی‌ات تمام شد؛ موزِ جنگجو می‌تواند دوباره تلاش کند!';document.getElementById('restart').textContent=win?'شروع دوباره':'تلاش دوباره';}
+ function updateHud(){document.getElementById('health').textContent='❤️'.repeat(Math.max(0,player.hp))+'🖤'.repeat(Math.max(0,3-player.hp));document.getElementById('score').textContent='امتیاز: '+score;document.getElementById('objective').textContent='مرحله '+(stageIndex+1)+' از '+stages.length+' · '+(stages[stageIndex]?.name||'');const ammo=document.getElementById('ammo');if(ammo){const seconds=Math.max(0,Math.ceil((shootingLockedUntil-performance.now())/1000));ammo.textContent=seconds>0?`توقف شلیک ${seconds}ث`:shotsInWindow>=15?'خشاب خالی':'تیر '+shotsInWindow+'/۱۵';}}
+ function starsText(n){return '★'.repeat(n)+'☆'.repeat(3-n);}
+ function end(win){if(ended)return;ended=true;started=false;lastEndWasWin=win;document.body.classList.remove('playing');leaveFullscreen();showEitaaBackButton(false);advancePending=win&&stageIndex<stages.length-1;
+   lastEndWasWin=win;
+   if(win)stageStars[stageIndex]=player.hp===3?3:player.hp===2?2:1;
+   if(advancePending){document.getElementById('resultTitle').textContent='مرحله '+(stageIndex+1)+' کامل شد!';document.getElementById('resultText').innerHTML='امتیاز این مرحله: <strong>'+starsText(stageStars[stageIndex])+'</strong><br>جون باقی‌مانده: '+player.hp+' از ۳<br>برای ادامه آماده‌ای؟';document.getElementById('restart').textContent='شروع مرحله بعد';}
+   else if(win){const totalStars=stageStars.reduce((a,b)=>a+b,0);document.getElementById('resultTitle').textContent='همه‌ی مراحل تمام شد!';document.getElementById('resultText').innerHTML='امتیاز کل بازی: <strong>'+score+'</strong><br>امتیاز ستاره‌ای هر مرحله: '+stageStars.map((s,i)=>'مرحله '+(i+1)+' '+starsText(s)).join(' · ')+'<br>مجموع ستاره‌ها: '+totalStars+' از ۱۵';document.getElementById('restart').textContent='بازی دوباره';}
+   else {document.getElementById('resultTitle').textContent='مرحله ناموفق';document.getElementById('resultText').innerHTML='سلامتی‌ات تمام شد؛ این مرحله را دوباره امتحان کن.<br>ستاره‌های قبلی: '+stageStars.reduce((a,b)=>a+b,0)+' از ۱۵';document.getElementById('restart').textContent='تلاش دوباره';}
    document.getElementById('message').classList.add('show');}
  function enterFullscreen(){
-   try{const root=document.documentElement;if(!document.fullscreenElement&&root.requestFullscreen)root.requestFullscreen().catch(()=>{});}catch(e){}
+   // Invoke from the user's start-button gesture so browsers that support it can grant fullscreen and landscape lock.
+   try{const root=document.documentElement;if(!document.fullscreenElement&&root.requestFullscreen){const fs=root.requestFullscreen();if(fs?.then)fs.then(()=>{try{screen.orientation?.lock?.('landscape').catch(()=>{});}catch(e){}}).catch(()=>{});}}catch(e){}
    try{window.Eitaa?.WebApp?.expand?.();window.Eitaa?.WebApp?.requestFullscreen?.();}catch(e){}
    try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
  }
@@ -138,14 +182,15 @@ html, body { overscroll-behavior: none; }
  function backToMenu(){
    if(!started&&!ended){if(window.Eitaa?.WebApp?.close)window.Eitaa.WebApp.close();return;}
    started=false;ended=false;advancePending=false;document.body.classList.remove('playing');leaveFullscreen();showEitaaBackButton(false);
+   try{if(location.hash==='#play')history.replaceState({bananaGameMenu:true},'',location.pathname+location.search);}catch(e){}
    for(const k in keys)keys[k]=false;
    document.getElementById('closeMiniapp').textContent='بستن برنامک';
    document.getElementById('resultTitle').textContent='موزِ جنگجو!';
-   document.getElementById('resultText').innerHTML='سه مرحله‌ی اکشن در انتظارته 🍌<br>از جنگل، بیابان و قله‌ی یخی عبور کن!';
+   document.getElementById('resultText').innerHTML='پنج مرحله‌ی اکشن در انتظارته 🍌<br>از جنگل، بیابان، قله‌ی یخی، شهر متروکه و آتشفشان عبور کن!';
    document.getElementById('restart').textContent='شروع بازی';
    document.getElementById('message').classList.add('show');draw();
  }
- document.getElementById('restart').onclick=()=>{if(advancePending)startStage(stageIndex+1);else init();};
+ document.getElementById('restart').onclick=()=>{if(advancePending)startStage(stageIndex+1);else if(ended&&!lastEndWasWin)startStage(stageIndex);else init();};
  document.getElementById('closeMiniapp').addEventListener('click',backToMenu);
  document.getElementById('gameBack').addEventListener('click',backToMenu);
  if(window.Eitaa?.WebApp){try{window.Eitaa.WebApp.ready?.();window.Eitaa.WebApp.expand?.();const bb=window.Eitaa.WebApp.BackButton;bb?.onClick?.(backToMenu);}catch(e){console.info('Eitaa WebApp methods unavailable',e);}}
@@ -154,7 +199,7 @@ html, body { overscroll-behavior: none; }
  window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&started){backToMenu();return;}keys[e.code]=true;if(e.code==='Space')fire();});
  window.addEventListener('keyup',e=>keys[e.code]=false);
  document.querySelectorAll('.touch button').forEach(b=>{let k=b.dataset.key;const down=e=>{e.preventDefault();keys[k]=true;if(k==='Space')fire();};const up=e=>{e.preventDefault();keys[k]=false;};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);});
- function fire(){if(ended||player.cool>0)return;player.cool=.29;bullets.push({x:player.x+(player.face>0?player.w:0),y:player.y+19,vx:player.face*630,life:1.2});}
+ function fire(){if(ended||player.cool>0)return;const now=performance.now();if(now<shootingLockedUntil)return;if(now-shotWindowStart>=10000){shotWindowStart=now;shotsInWindow=0;}if(shotsInWindow>=15){updateHud();return;}player.cool=.29;shotsInWindow++;bullets.push({x:player.x+(player.face>0?player.w:0),y:player.y+19,vx:player.face*630,life:1.2});if(shotsInWindow===15)shootingLockedUntil=now+2000;updateHud();}
  function hurt(){if(player.inv>0)return;player.hp--;player.inv=1.2;updateHud();if(player.hp<=0)end(false);}
  function rectHit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
  function update(dt){
@@ -165,7 +210,12 @@ html, body { overscroll-behavior: none; }
    player.x=Math.max(0,Math.min(world-player.w,player.x+player.vx*dt));player.vy+=1000*dt;player.y+=player.vy*dt;player.onGround=false;
    if(player.y+player.h>=ground){player.y=ground-player.h;player.vy=0;player.onGround=true;}
    for(const p of platforms){if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h-player.vy*dt<=p.y){player.y=p.y-player.h;player.vy=0;player.onGround=true;}}
-   if(healthPickup&&!healthPickup.collected&&rectHit(player,healthPickup)){healthPickup.collected=true;player.hp=Math.min(5,player.hp+1);score+=50;for(let i=0;i<12;i++)particles.push({x:healthPickup.x+13,y:healthPickup.y+12,vx:(Math.random()-.5)*170,vy:-Math.random()*180,life:.7});updateHud();}
+   if(healthPickup&&!healthPickup.collected&&player.hp<3&&rectHit(player,{x:healthPickup.x,y:healthPickup.y+Math.sin(performance.now()/220)*4,w:healthPickup.w,h:healthPickup.h})){healthPickup.collected=true;player.hp=Math.min(3,player.hp+1);score+=50;for(let i=0;i<12;i++)particles.push({x:healthPickup.x+13,y:healthPickup.y+12,vx:(Math.random()-.5)*170,vy:-Math.random()*180,life:.7});updateHud();}
+   droneSpawnTimer-=dt;if(droneSpawnTimer<=0){const targetPlatform=platforms[2];drones.push({x:camera-80,y:targetPlatform.y-34,w:58,h:24,vx:250,life:6});droneSpawnTimer=8;}
+   for(const d of drones){d.x+=d.vx*dt;d.life-=dt;if(rectHit(player,{x:d.x+8,y:d.y+4,w:d.w-16,h:d.h-6})){d.life=0;hurt();}}
+   drones=drones.filter(d=>d.life>0&&d.x<camera+W+100);
+   if(shootingLockedUntil&&performance.now()>=shootingLockedUntil){shootingLockedUntil=0;updateHud();}
+   if(!shootingLockedUntil&&performance.now()-shotWindowStart>=10000){shotsInWindow=0;shotWindowStart=performance.now();updateHud();}
    player.inv=Math.max(0,player.inv-dt);player.cool=Math.max(0,player.cool-dt);
    camera=Math.max(0,Math.min(world-W,player.x-W*.34));
    for(const b of bullets){b.x+=b.vx*dt;b.life-=dt;}
@@ -178,6 +228,7 @@ html, body { overscroll-behavior: none; }
    for(const e of enemies)if(e.alive&&rectHit(player,e))hurt();
    particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=350*dt;p.life-=dt;});particles=particles.filter(p=>p.life>0);
    if(player.x>world-150)end(true);
+   updateHud();
  }
  function draw(){
    ctx.clearRect(0,0,W,H);
@@ -190,10 +241,13 @@ html, body { overscroll-behavior: none; }
    // clouds / stage-specific atmosphere
    ctx.fillStyle=stageIndex===2?'#f3ffff55':'#f4f0cb36';for(let i=0;i<5;i++){let x=((i*245-camera*.08)%(W+180)+W+180)%(W+180)-90;ctx.beginPath();ctx.ellipse(x,90+i%3*35,58,8,-.08,0,Math.PI*2);ctx.fill();}
    if(stageIndex===2){ctx.fillStyle='#ffffff99';for(let i=0;i<35;i++){let sx=(i*149-camera*.15)%(W+10);ctx.beginPath();ctx.arc((sx+W+10)%(W+10),35+(i*67%330),1+(i%2),0,Math.PI*2);ctx.fill();}}
+   if(stageIndex===4){ctx.fillStyle='#ffb34a55';for(let i=0;i<7;i++){let lx=((i*173-camera*.11)%(W+100)+W+100)%(W+100)-50;ctx.beginPath();ctx.ellipse(lx,380,28,6,0,0,Math.PI*2);ctx.fill();}}
    // forest silhouettes
    for(const t of trees){let sx=t.x-camera*.62;if(sx<-80||sx>W+80)continue;
      if(stageIndex===1){ctx.fillStyle='#805239';ctx.fillRect(sx-4,285,8,165);ctx.fillStyle='#39704a';ctx.fillRect(sx-10,315,20,58);ctx.fillRect(sx-4,295,8,25);ctx.fillRect(sx-18,335,8,17);}
      else if(stageIndex===2){ctx.fillStyle='#425e66';ctx.fillRect(sx-5,285,10,165);ctx.fillStyle=theme.tree;for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(sx,205+k*32);ctx.lineTo(sx-29+k*5,260+k*32);ctx.lineTo(sx+29-k*5,260+k*32);ctx.closePath();ctx.fill();}}
+     else if(stageIndex===3){ctx.fillStyle='#4a4a46';ctx.fillRect(sx-13,295,26,155);ctx.fillStyle='#68645a';ctx.fillRect(sx-21,320,42,9);ctx.fillRect(sx-18,350,36,7);ctx.fillStyle='#d5a56d';ctx.fillRect(sx-6,307,12,14);}
+     else if(stageIndex===4){ctx.fillStyle='#4e3d40';ctx.fillRect(sx-5,285,10,165);ctx.fillStyle='#6b3c38';ctx.beginPath();ctx.moveTo(sx,180);ctx.lineTo(sx-34,285);ctx.lineTo(sx+32,285);ctx.closePath();ctx.fill();ctx.fillStyle='#bd593d';ctx.fillRect(sx-2,245,5,30);}
      else{ctx.fillStyle='#42634c';ctx.fillRect(sx-5,240,10,210);ctx.fillStyle=theme.tree;ctx.beginPath();ctx.arc(sx,235,t.r,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(sx-16,260,t.r*.72,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(sx+17,258,t.r*.7,0,Math.PI*2);ctx.fill();}
    }
    // biome-tinted detailed ground and layered texture
@@ -208,6 +262,8 @@ html, body { overscroll-behavior: none; }
    if(healthPickup&&!healthPickup.collected){const hx=healthPickup.x-camera,hy=healthPickup.y+Math.sin(performance.now()/220)*4;if(hx>-40&&hx<W+40){ctx.save();ctx.shadowColor='#ff4770';ctx.shadowBlur=22;ctx.fillStyle='#ff496a';ctx.beginPath();ctx.moveTo(hx+13,hy+25);ctx.bezierCurveTo(hx+8,hy+20,hx,hy+15,hx,hy+9);ctx.bezierCurveTo(hx,hy+1,hx+10,hy,hx+13,hy+7);ctx.bezierCurveTo(hx+18,hy-1,hx+27,hy+1,hx+27,hy+9);ctx.bezierCurveTo(hx+27,hy+15,hx+19,hy+22,hx+13,hy+25);ctx.fill();ctx.restore();ctx.fillStyle='#fff1dc';ctx.font='bold 15px Tahoma';ctx.fillText('+1',hx+5,hy-5);}}
    // enemies
    for(const e of enemies){if(!e.alive)continue;let x=e.x-camera;if(x<-50||x>W+50)continue;drawSoldier(x,e.y,e.dir,false);ctx.fillStyle='#1a2019bb';ctx.fillRect(x+3,e.y-8,25,4);ctx.fillStyle=e.hp>1?'#e9a34b':'#d65e48';ctx.fillRect(x+3,e.y-8,Math.max(3,25*e.hp/(e.hp>1?2:1)),4);}
+   // quadcopter patrols: pass in a straight horizontal line above the platforms
+   for(const d of drones){const dx=d.x-camera,dy=d.y;ctx.save();ctx.shadowColor='#64f3e5';ctx.shadowBlur=9;ctx.strokeStyle='#273740';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(dx+10,dy+5);ctx.lineTo(dx+48,dy+5);ctx.moveTo(dx+14,dy+4);ctx.lineTo(dx+8,dy);ctx.moveTo(dx+44,dy+4);ctx.lineTo(dx+50,dy);ctx.stroke();ctx.fillStyle='#a5d1d0';ctx.fillRect(dx+18,dy+5,22,11);ctx.fillStyle='#46535b';ctx.fillRect(dx+23,dy+15,12,4);ctx.strokeStyle='#182a33';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(dx+2,dy);ctx.lineTo(dx+16,dy);ctx.moveTo(dx+42,dy);ctx.lineTo(dx+56,dy);ctx.stroke();ctx.fillStyle='#ff6459';ctx.fillRect(dx+25,dy+7,4,3);ctx.fillStyle='#5ff5dc';ctx.fillRect(dx+34,dy+7,4,3);ctx.restore();}
    // bullets and particles
    ctx.fillStyle='#ffe58a';for(const b of bullets){ctx.fillRect(b.x-camera-5,b.y-2,12,4);}
    ctx.fillStyle='#ffad55';for(const b of enemyShots){ctx.save();ctx.shadowColor='#ff8b37';ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(b.x-camera,b.y,7,4,0,0,Math.PI*2);ctx.fill();ctx.restore();}
