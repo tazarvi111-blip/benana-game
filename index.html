@@ -20,8 +20,7 @@
   #gameBack { pointer-events:auto; color:#fff2c4; border:1px solid #e2cf8b99; cursor:pointer; font: bold 13px Tahoma; }
   #message { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; background:linear-gradient(135deg,#07110dcf,#102315b8); padding:24px; backdrop-filter:blur(3px); }
   #message.show { display:flex; z-index:20; }
-  #rotateNotice { display:none; }
-  .panel { max-width:500px; background:linear-gradient(145deg,#2d412c,#14251d); border:2px solid #e4c45f; padding:24px; border-radius:16px; box-shadow:0 10px 40px #000b,inset 0 0 22px #d7c45818; }
+.panel { max-width:500px; background:linear-gradient(145deg,#2d412c,#14251d); border:2px solid #e4c45f; padding:24px; border-radius:16px; box-shadow:0 10px 40px #000b,inset 0 0 22px #d7c45818; }
   .panel h2 { margin:0 0 10px; color:#ffe277; font-size:clamp(22px,5vw,34px); text-shadow:0 2px 12px #e1bb3570; }
   .panel p { color:#e8e2c5; line-height:1.8; }
   .panel button { border:2px solid #ffe59a; border-radius:10px; background:linear-gradient(#f2cc5c,#ca8534); color:#21190c; padding:12px 28px; font: bold 17px Tahoma; cursor:pointer; box-shadow:0 4px 0 #704524; }
@@ -134,6 +133,29 @@ to { transform:rotate(90deg); } }
   #message .panel button#restart:active { transform:translateY(3px); box-shadow:0 2px 0 #815122; }
 }
 
+
+/* Orientation fallback for Eitaa/Android WebViews: rotate the complete game if viewport remains portrait. */
+@media (max-width: 900px) and (pointer: coarse) {
+  body.playing.force-landscape .gamebox {
+    position: fixed !important; top: 0 !important; left: 0 !important; right: auto !important; bottom: auto !important;
+    inset: auto !important; width: 100dvh !important; height: 100vw !important; max-width: none !important;
+    border: 0 !important; border-radius: 0 !important; overflow: hidden !important;
+    transform-origin: top left !important; transform: translateY(100dvh) rotate(-90deg) !important;
+  }
+  body.playing.force-landscape canvas { width: 100% !important; height: 100% !important; object-fit: fill !important; }
+  body.playing.force-landscape .hud { position: absolute !important; top: max(7px,env(safe-area-inset-left)) !important; left: max(8px,env(safe-area-inset-bottom)) !important; right: max(8px,env(safe-area-inset-top)) !important; flex-wrap: nowrap !important; gap: 4px !important; }
+  body.playing.force-landscape .badge { padding: 4px 6px !important; font-size: clamp(9px,2.4vw,13px) !important; white-space: nowrap !important; }
+  body.playing.force-landscape #objective { max-width: 31vw; overflow: hidden; text-overflow: ellipsis; }
+  body.playing.force-landscape .touch { position: absolute !important; top: auto !important; left: max(10px,env(safe-area-inset-bottom)) !important; right: max(10px,env(safe-area-inset-top)) !important; bottom: max(10px,env(safe-area-inset-left)) !important; width: auto !important; height: auto !important; padding: 0 !important; display: flex !important; }
+  body.playing.force-landscape .touch button { min-width: 62px !important; width: 62px !important; height: 62px !important; }
+  body.playing.force-landscape .touch .jump, body.playing.force-landscape .touch .shoot { min-width: 84px !important; width: 84px !important; }
+  body.playing.force-landscape .touch .jump { height: 52px !important; }
+  body.playing.force-landscape .touch .shoot { height: 64px !important; }
+  body.playing.force-landscape #message { position: absolute !important; inset: 0 !important; z-index: 20 !important; }
+  body.playing.force-landscape #message .panel { width: min(88vw,500px); max-height: 88vh; overflow: auto; }
+  #message .panel button#restart { position: relative; z-index: 25; min-width: 170px; min-height: 56px; font-size: 19px; font-weight: 900; touch-action: manipulation; }
+}
+
 </style>
 </head>
 <body>
@@ -143,12 +165,13 @@ to { transform:rotate(90deg); } }
   <canvas id="game" width="960" height="540" aria-label="بازی اکشن جنگل"></canvas>
 <div class="hud"><button class="badge" id="gameBack" type="button" aria-label="بازگشت به منو">↩ منو</button><div class="badge" id="health">❤️❤️❤️</div><div class="badge" id="objective">مرحله ۱ از ۵ · جنگل سبز</div><div class="badge" id="ammo">تیر ۰/۱۵</div><div class="badge" id="score">امتیاز: ۰</div></div>
   <div id="message" class="show"><div class="panel"><h2 id="resultTitle">موزِ جنگجو!</h2><p id="resultText">پنج مرحله‌ی اکشن در انتظارته 🍌<br>هر مرحله را با سه جون شروع می‌کنی؛ قلب وسط مسیر را بگیر و مراقب پهپادها باش!</p><button id="restart">شروع بازی</button></div></div>
-</div>
-<div class="help">حرکت: <b>← →</b> یا <b>A / D</b> &nbsp;|&nbsp; پرش: <b>↑</b> یا <b>W</b> &nbsp;|&nbsp; شلیک: <b>Space</b> &nbsp;|&nbsp; هدف: دشمن‌ها را رد کن و به پرچم خروج برس.</div>
+
 <div class="touch" aria-label="کنترل لمسی">
  <div class="cluster"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div>
  <div class="action-stack"><button class="jump" data-key="ArrowUp">پرش</button><button class="shoot" data-key="Space">شلیک</button></div>
 </div>
+</div>
+<div class="help">حرکت: <b>← →</b> یا <b>A / D</b> &nbsp;|&nbsp; پرش: <b>↑</b> یا <b>W</b> &nbsp;|&nbsp; شلیک: <b>Space</b> &nbsp;|&nbsp; هدف: دشمن‌ها را رد کن و به پرچم خروج برس.</div>
 <script>
 (() => {
  const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
@@ -176,7 +199,7 @@ to { transform:rotate(90deg); } }
  ];
  function init(){score=0;stageIndex=0;stageStars=[0,0,0,0,0];player.hp=3;startStage(0);}
  function startStage(index){
-   enterFullscreen();stageIndex=index;player.x=90;player.y=ground-player.h;player.vx=0;player.vy=0;player.hp=3;player.face=1;player.inv=0;player.cool=0;
+   enterFullscreen();syncMobileOrientation();stageIndex=index;player.x=90;player.y=ground-player.h;player.vx=0;player.vy=0;player.hp=3;player.face=1;player.inv=0;player.cool=0;
    bullets=[];enemyShots=[];particles=[];drones=[];droneSpawnTimer=8;shotsInWindow=0;shotWindowStart=performance.now();shootingLockedUntil=0;camera=0;ended=false;started=true;advancePending=false;lastEndWasWin=false;document.body.classList.add('playing');
    try{if(location.hash!=='#play')history.pushState({bananaGame:true},'',location.pathname+location.search+'#play');}catch(e){}
    platforms=[{x:480,y:365,w:100,h:16},{x:900,y:330,w:130,h:16},{x:1430,y:380,w:115,h:16},{x:1970,y:345,w:140,h:16}].map((p,i)=>({...p,y:p.y+(index===1?20:index===2?-15:0)}));
@@ -193,6 +216,13 @@ to { transform:rotate(90deg); } }
    else if(win){const totalStars=stageStars.reduce((a,b)=>a+b,0);document.getElementById('resultTitle').textContent='همه‌ی مراحل تمام شد!';document.getElementById('resultText').innerHTML='امتیاز کل بازی: <strong>'+score+'</strong><br>امتیاز ستاره‌ای هر مرحله: '+stageStars.map((s,i)=>'مرحله '+(i+1)+' '+starsText(s)).join(' · ')+'<br>مجموع ستاره‌ها: '+totalStars+' از ۱۵';document.getElementById('restart').textContent='بازی دوباره';}
    else {document.getElementById('resultTitle').textContent='مرحله ناموفق';document.getElementById('resultText').innerHTML='سلامتی‌ات تمام شد؛ این مرحله را دوباره امتحان کن.<br>ستاره‌های قبلی: '+stageStars.reduce((a,b)=>a+b,0)+' از ۱۵';document.getElementById('restart').textContent='تلاش دوباره';}
    document.getElementById('message').classList.add('show');}
+ function syncMobileOrientation(){
+   const v=window.visualViewport;const w=v?.width||window.innerWidth;const h=v?.height||window.innerHeight;
+   const mobile=matchMedia('(pointer: coarse)').matches||Math.min(window.innerWidth,window.innerHeight)<900;
+   document.body.classList.toggle('force-landscape',mobile&&h>w);
+ }
+ window.addEventListener('resize',syncMobileOrientation,{passive:true});
+ window.addEventListener('orientationchange',()=>setTimeout(syncMobileOrientation,120),{passive:true});
  function enterFullscreen(){
    // Invoke from the user's start-button gesture so browsers that support it can grant fullscreen and landscape lock.
    try{const root=document.documentElement;if(!document.fullscreenElement&&root.requestFullscreen){const fs=root.requestFullscreen();if(fs?.then)fs.then(()=>{try{screen.orientation?.lock?.('landscape').catch(()=>{});}catch(e){}}).catch(()=>{});}}catch(e){}
@@ -209,7 +239,7 @@ to { transform:rotate(90deg); } }
  }
  function backToMenu(){
    if(!started&&!ended){if(window.Eitaa?.WebApp?.close)window.Eitaa.WebApp.close();return;}
-   started=false;ended=false;advancePending=false;document.body.classList.remove('playing');leaveFullscreen();showEitaaBackButton(false);
+   started=false;ended=false;advancePending=false;document.body.classList.remove('playing','force-landscape');leaveFullscreen();showEitaaBackButton(false);
    try{if(location.hash==='#play')history.replaceState({bananaGameMenu:true},'',location.pathname+location.search);}catch(e){}
    for(const k in keys)keys[k]=false;
    document.getElementById('closeMiniapp').textContent='بستن برنامک';
