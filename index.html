@@ -79,12 +79,9 @@ html, body { overscroll-behavior: none; }
   body.playing .touch .cluster { gap:clamp(6px,2vw,12px); }
   body.playing .touch .action-stack { gap:clamp(5px,1.5vh,9px); }
   body.playing #message { position:fixed; }
-  body.playing #rotateNotice { display:none; }
 }
 @media (orientation: portrait) and (max-width: 900px) {
-  body.playing #rotateNotice { position:fixed; inset:0; z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px; text-align:center; color:#fff2c4; font: bold 18px Tahoma, sans-serif; background:linear-gradient(145deg,#101a18f5,#24392df5); }
-  #rotateNotice .rotateIcon { font-size:58px; display:inline-block; animation:turnPhone 1.8s ease-in-out infinite alternate; }
-  @keyframes turnPhone { from { transform:rotate(0deg); } to { transform:rotate(90deg); } }
+to { transform:rotate(90deg); } }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   body.playing .gamebox, body.playing canvas { width:100vw; height:100dvh; }
@@ -94,16 +91,48 @@ html, body { overscroll-behavior: none; }
   body.playing .touch .jump { height:clamp(42px,12dvh,50px); }
   body.playing .touch .shoot { height:clamp(48px,15dvh,62px); }
   body.playing .touch .action-stack { gap:4px; }
-  body.playing #rotateNotice { display:none; }
 }
 @media (orientation: landscape) and (min-height: 501px) {
-  body.playing #rotateNotice { display:none; }
 }
 @media (pointer: coarse) {
   html, body { touch-action: manipulation; }
   button { -webkit-tap-highlight-color: transparent; user-select:none; -webkit-user-select:none; }
 }
 #health { letter-spacing:1px; }
+
+
+/* Reliable landscape play on mobile: rotate the full stage if device orientation cannot lock. */
+@media (orientation: portrait) and (max-width: 900px) and (pointer: coarse) {
+  body.playing .gamebox {
+    position: fixed !important; top: 0 !important; left: 0 !important;
+    width: 100dvh !important; height: 100vw !important;
+    inset: auto !important; border: 0 !important; border-radius: 0 !important;
+    transform-origin: top left; transform: translateY(100dvh) rotate(-90deg);
+  }
+  body.playing canvas { width: 100% !important; height: 100% !important; }
+  body.playing .hud { top: max(7px,env(safe-area-inset-left)) !important; left: max(8px,env(safe-area-inset-bottom)) !important; right: max(8px,env(safe-area-inset-top)) !important; }
+  body.playing .touch {
+    position: fixed !important; z-index: 12; top: 0 !important; left: 0 !important;
+    bottom: auto !important; right: auto !important; width: 100dvh !important; height: 100vw !important;
+    padding: 0 max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)) !important;
+    transform-origin: top left; transform: translateY(100dvh) rotate(-90deg);
+    display: flex; justify-content: space-between; align-items: flex-end;
+  }
+  body.playing .touch button { min-width: 62px; width: 62px; height: 62px; }
+  body.playing .touch .jump, body.playing .touch .shoot { min-width: 84px; width: 84px; }
+  body.playing .touch .jump { height: 52px; }
+  body.playing .touch .shoot { height: 64px; }
+  body.playing #message { position: absolute !important; inset: 0 !important; z-index: 20; }
+  #message .panel { width: min(88vw,500px); max-height: 88vh; overflow: auto; }
+}
+@media (orientation: landscape) and (max-width: 900px) and (pointer: coarse) {
+  body.playing .gamebox { position: fixed; inset: 0; width: 100vw; height: 100dvh; transform: none; }
+  body.playing .touch { position: fixed; top:auto; left:0; right:0; bottom:max(8px,env(safe-area-inset-bottom)); width:100%; height:auto; transform:none; padding:0 14px; }
+}
+@media (max-width: 800px), (pointer: coarse) {
+  #message .panel button#restart { display:inline-flex; align-items:center; justify-content:center; min-width:170px; min-height:56px; padding:14px 30px; font-size:19px; font-weight:900; color:#171108; background:linear-gradient(180deg,#ffe37b,#edae38); border:2px solid #fff0ad; border-radius:13px; box-shadow:0 5px 0 #815122,0 8px 20px #0006; cursor:pointer; touch-action:manipulation; position:relative; z-index:25; }
+  #message .panel button#restart:active { transform:translateY(3px); box-shadow:0 2px 0 #815122; }
+}
 
 </style>
 </head>
@@ -112,8 +141,7 @@ html, body { overscroll-behavior: none; }
 <p class="sub">پنج مرحله‌ی اکشن: جنگل، بیابان، قله‌ی یخی، شهر متروکه و آتشفشان</p>
 <div class="gamebox">
   <canvas id="game" width="960" height="540" aria-label="بازی اکشن جنگل"></canvas>
-  <div id="rotateNotice" role="status"><span class="rotateIcon">📱</span><span>برای بازی، گوشی را افقی نگه دار</span></div>
-  <div class="hud"><button class="badge" id="gameBack" type="button" aria-label="بازگشت به منو">↩ منو</button><div class="badge" id="health">❤️❤️❤️</div><div class="badge" id="objective">مرحله ۱ از ۵ · جنگل سبز</div><div class="badge" id="ammo">تیر ۰/۱۵</div><div class="badge" id="score">امتیاز: ۰</div></div>
+<div class="hud"><button class="badge" id="gameBack" type="button" aria-label="بازگشت به منو">↩ منو</button><div class="badge" id="health">❤️❤️❤️</div><div class="badge" id="objective">مرحله ۱ از ۵ · جنگل سبز</div><div class="badge" id="ammo">تیر ۰/۱۵</div><div class="badge" id="score">امتیاز: ۰</div></div>
   <div id="message" class="show"><div class="panel"><h2 id="resultTitle">موزِ جنگجو!</h2><p id="resultText">پنج مرحله‌ی اکشن در انتظارته 🍌<br>هر مرحله را با سه جون شروع می‌کنی؛ قلب وسط مسیر را بگیر و مراقب پهپادها باش!</p><button id="restart">شروع بازی</button></div></div>
 </div>
 <div class="help">حرکت: <b>← →</b> یا <b>A / D</b> &nbsp;|&nbsp; پرش: <b>↑</b> یا <b>W</b> &nbsp;|&nbsp; شلیک: <b>Space</b> &nbsp;|&nbsp; هدف: دشمن‌ها را رد کن و به پرچم خروج برس.</div>
