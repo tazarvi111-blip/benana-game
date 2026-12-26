@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>موز جنگجو — برنامک ایتا</title>
 <script src="https://developer.eitaa.com/eitaa-web-app.js"></script>
 <style>
@@ -17,8 +17,9 @@
   canvas { display:block; width:100%; height:auto; image-rendering:auto; }
   .hud { position:absolute; top:10px; left:12px; right:12px; display:flex; justify-content:space-between; direction:rtl; pointer-events:none; gap:8px; flex-wrap:wrap; }
   .badge { background:linear-gradient(145deg,#18251ddf,#101710eF); border:1px solid #e2cf8b99; padding:7px 10px; border-radius:8px; font-size:14px; font-weight:bold; text-shadow:1px 1px #000; box-shadow:0 3px 12px #0005,inset 0 1px #ffffff20; backdrop-filter:blur(4px); }
+  #gameBack { pointer-events:auto; color:#fff2c4; border:1px solid #e2cf8b99; cursor:pointer; font: bold 13px Tahoma; }
   #message { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; background:linear-gradient(135deg,#07110dcf,#102315b8); padding:24px; backdrop-filter:blur(3px); }
-  #message.show { display:flex; }
+  #message.show { display:flex; z-index:20; }
   .panel { max-width:500px; background:linear-gradient(145deg,#2d412c,#14251d); border:2px solid #e4c45f; padding:24px; border-radius:16px; box-shadow:0 10px 40px #000b,inset 0 0 22px #d7c45818; }
   .panel h2 { margin:0 0 10px; color:#ffe277; font-size:clamp(22px,5vw,34px); text-shadow:0 2px 12px #e1bb3570; }
   .panel p { color:#e8e2c5; line-height:1.8; }
@@ -59,6 +60,19 @@ html, body { overscroll-behavior: none; }
   body { gap: 12px; }
   .gamebox { width: min(100vw, 177.78svh); }
 }
+/* Immersive mobile gameplay: fill the entire screen while keeping touch controls clear. */
+@media (max-width: 800px), (pointer: coarse) {
+  body.playing { position:fixed; inset:0; width:100vw; height:100vh; height:100svh; min-height:0; overflow:hidden; display:block; padding:0; margin:0; }
+  body.playing .app-head, body.playing .sub, body.playing .help { display:none; }
+  body.playing .gamebox { position:fixed; inset:0; width:100vw; height:100vh; height:100svh; max-width:none; border:0; border-radius:0; overflow:hidden; box-shadow:none; }
+  body.playing canvas { width:100%; height:100%; object-fit:fill; }
+  body.playing .hud { top:max(8px,env(safe-area-inset-top)); left:max(8px,env(safe-area-inset-left)); right:max(8px,env(safe-area-inset-right)); justify-content:space-between; }
+  body.playing .badge { font-size:clamp(10px,2.8vw,14px); }
+  body.playing .touch { position:fixed; bottom:max(12px,env(safe-area-inset-bottom)); left:max(10px,env(safe-area-inset-left)); right:max(10px,env(safe-area-inset-right)); width:auto; padding:0; }
+  body.playing #message { position:fixed; }
+}
+#health { letter-spacing:1px; }
+
 </style>
 </head>
 <body>
@@ -66,7 +80,7 @@ html, body { overscroll-behavior: none; }
 <p class="sub">سه مرحله‌ی اکشن: جنگل، بیابان و قله‌ی یخی</p>
 <div class="gamebox">
   <canvas id="game" width="960" height="540" aria-label="بازی اکشن جنگل"></canvas>
-  <div class="hud"><div class="badge" id="health">❤️❤️❤️</div><div class="badge" id="objective">مرحله ۱ از ۳ · جنگل سبز</div><div class="badge" id="score">امتیاز: ۰</div></div>
+  <div class="hud"><button class="badge" id="gameBack" type="button" aria-label="بازگشت به منو">↩ منو</button><div class="badge" id="health">❤️❤️❤️</div><div class="badge" id="objective">مرحله ۱ از ۳ · جنگل سبز</div><div class="badge" id="score">امتیاز: ۰</div></div>
   <div id="message" class="show"><div class="panel"><h2 id="resultTitle">موزِ جنگجو!</h2><p id="resultText">سه مرحله‌ی تازه در انتظارته: جنگل، بیابان و قله‌ی یخی 🍌<br>با دکمه‌ها حرکت کن، بپر و شلیک کن تا به خروج هر مرحله برسی.</p><button id="restart">شروع بازی</button></div></div>
 </div>
 <div class="help">حرکت: <b>← →</b> یا <b>A / D</b> &nbsp;|&nbsp; پرش: <b>↑</b> یا <b>W</b> &nbsp;|&nbsp; شلیک: <b>Space</b> &nbsp;|&nbsp; هدف: دشمن‌ها را رد کن و به پرچم خروج برس.</div>
@@ -83,7 +97,7 @@ html, body { overscroll-behavior: none; }
    {name:'بیابان سرخ',sky:['#6c9cba','#e7b66e','#ed8e51'],hills:['#c99558','#99573e'],ground:'#925638',edge:'#e8ad56',platform:'#75503a',tree:'#37644a'},
    {name:'قله‌ی یخی',sky:['#426b9d','#9fc9d2','#e1e9d8'],hills:['#86aeb4','#547a91'],ground:'#587985',edge:'#d5eee4',platform:'#536b75',tree:'#315c62'}
  ];
- const keys={}; let camera=0, score=0, ended=false, started=false, last=0, stageIndex=0, advancePending=false;
+ const keys={}; let camera=0, score=0, ended=false, started=false, last=0, stageIndex=0, advancePending=false, healthPickup=null;
  const player={x:90,y:ground-48,w:32,h:48,vx:0,vy:0,face:1,hp:3,onGround:true,inv:0,cool:0};
  let bullets=[], enemyShots=[], enemies=[], particles=[];
  const trees=[];
@@ -96,24 +110,48 @@ html, body { overscroll-behavior: none; }
  ];
  function init(){score=0;stageIndex=0;player.hp=3;startStage(0);}
  function startStage(index){
-   stageIndex=index;player.x=90;player.y=ground-player.h;player.vx=0;player.vy=0;player.hp=Math.max(player.hp,2);player.face=1;player.inv=0;player.cool=0;
+   enterFullscreen();stageIndex=index;player.x=90;player.y=ground-player.h;player.vx=0;player.vy=0;player.hp=Math.max(player.hp,2);player.face=1;player.inv=0;player.cool=0;
    bullets=[];enemyShots=[];particles=[];camera=0;ended=false;started=true;advancePending=false;document.body.classList.add('playing');
    platforms=[{x:480,y:365,w:100,h:16},{x:900,y:330,w:130,h:16},{x:1430,y:380,w:115,h:16},{x:1970,y:345,w:140,h:16}].map((p,i)=>({...p,y:p.y+(index===1?20:index===2?-15:0)}));
+   const latePlatform=platforms[3];healthPickup={x:latePlatform.x+latePlatform.w/2-13,y:latePlatform.y-30,w:26,h:28,collected:false};
    enemies=enemySets[index].map((x,i)=>({x,y:ground-43,w:30,h:43,hp:(i+index)%3===0?2:1,dir:i%2?1:-1,base:x,range:65+(i%3)*22,shoot:.65+(i%4)*.18,alive:true}));
-   document.getElementById('restart').textContent='شروع بازی';document.getElementById('message').classList.remove('show');updateHud();last=performance.now();requestAnimationFrame(loop);
+   document.getElementById('restart').textContent='شروع بازی';document.getElementById('closeMiniapp').textContent='بستن برنامک';showEitaaBackButton(true);document.getElementById('message').classList.remove('show');updateHud();last=performance.now();requestAnimationFrame(loop);
  }
- function updateHud(){document.getElementById('health').textContent='❤️'.repeat(Math.max(0,player.hp))+'🖤'.repeat(Math.max(0,3-player.hp));document.getElementById('score').textContent='امتیاز: '+score;document.getElementById('objective').textContent='مرحله '+(stageIndex+1)+' از '+stages.length+' · '+(stages[stageIndex]?.name||'');}
- function end(win){if(ended)return;ended=true;started=false;document.body.classList.remove('playing');advancePending=win&&stageIndex<stages.length-1;
+ function updateHud(){document.getElementById('health').textContent='❤️'.repeat(Math.max(0,player.hp))+'🖤'.repeat(Math.max(0,5-player.hp));document.getElementById('score').textContent='امتیاز: '+score;document.getElementById('objective').textContent='مرحله '+(stageIndex+1)+' از '+stages.length+' · '+(stages[stageIndex]?.name||'');}
+ function end(win){if(ended)return;ended=true;started=false;document.body.classList.remove('playing');leaveFullscreen();showEitaaBackButton(false);advancePending=win&&stageIndex<stages.length-1;
    if(advancePending){document.getElementById('resultTitle').textContent='مرحله پاک‌سازی شد!';document.getElementById('resultText').textContent='آفرین! مرحله‌ی «'+stages[stageIndex].name+'» را تمام کردی. مرحله‌ی بعدی محیط و دشمن‌های تازه دارد.';document.getElementById('restart').textContent='رفتن به مرحله بعد';}
    else {document.getElementById('resultTitle').textContent=win?'قهرمان همه‌ی مراحل شدی!':'ماموریت ناموفق';document.getElementById('resultText').textContent=win?'موزِ جنگجو تمام مراحل را فتح کرد! امتیاز: '+score:'سلامتی‌ات تمام شد؛ موزِ جنگجو می‌تواند دوباره تلاش کند!';document.getElementById('restart').textContent=win?'شروع دوباره':'تلاش دوباره';}
    document.getElementById('message').classList.add('show');}
- document.getElementById('restart').onclick=()=>advancePending?startStage(stageIndex+1):init();
- document.getElementById('closeMiniapp').addEventListener('click',()=>{
-   if(window.Eitaa?.WebApp?.close){window.Eitaa.WebApp.close();}
-   else {document.getElementById('resultTitle').textContent='برنامک ایتا';document.getElementById('resultText').textContent='بستن برنامک از داخل محیط ایتا انجام می‌شود. بازی را می‌توانی همین‌جا ادامه بدهی.';document.getElementById('restart').textContent='ادامه بازی';document.getElementById('message').classList.add('show');}
- });
- if(window.Eitaa?.WebApp){try{window.Eitaa.WebApp.ready?.();window.Eitaa.WebApp.expand?.();}catch(e){console.info('Eitaa WebApp methods unavailable',e);}}
- window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='Space')fire();});
+ function enterFullscreen(){
+   try{const root=document.documentElement;if(!document.fullscreenElement&&root.requestFullscreen)root.requestFullscreen().catch(()=>{});}catch(e){}
+   try{window.Eitaa?.WebApp?.expand?.();window.Eitaa?.WebApp?.requestFullscreen?.();}catch(e){}
+   try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
+ }
+ function leaveFullscreen(){
+   try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}
+   try{screen.orientation?.unlock?.();}catch(e){}
+ }
+ function showEitaaBackButton(show){
+   const bb=window.Eitaa?.WebApp?.BackButton;
+   try{if(show){bb?.show?.();}else{bb?.hide?.();}}catch(e){}
+ }
+ function backToMenu(){
+   if(!started&&!ended){if(window.Eitaa?.WebApp?.close)window.Eitaa.WebApp.close();return;}
+   started=false;ended=false;advancePending=false;document.body.classList.remove('playing');leaveFullscreen();showEitaaBackButton(false);
+   for(const k in keys)keys[k]=false;
+   document.getElementById('closeMiniapp').textContent='بستن برنامک';
+   document.getElementById('resultTitle').textContent='موزِ جنگجو!';
+   document.getElementById('resultText').innerHTML='سه مرحله‌ی اکشن در انتظارته 🍌<br>از جنگل، بیابان و قله‌ی یخی عبور کن!';
+   document.getElementById('restart').textContent='شروع بازی';
+   document.getElementById('message').classList.add('show');draw();
+ }
+ document.getElementById('restart').onclick=()=>{if(advancePending)startStage(stageIndex+1);else init();};
+ document.getElementById('closeMiniapp').addEventListener('click',backToMenu);
+ document.getElementById('gameBack').addEventListener('click',backToMenu);
+ if(window.Eitaa?.WebApp){try{window.Eitaa.WebApp.ready?.();window.Eitaa.WebApp.expand?.();const bb=window.Eitaa.WebApp.BackButton;bb?.onClick?.(backToMenu);}catch(e){console.info('Eitaa WebApp methods unavailable',e);}}
+ window.addEventListener('popstate',()=>{if(started)backToMenu();});
+ window.addEventListener('fullscreenchange',()=>{if(started&&!document.fullscreenElement){try{window.Eitaa?.WebApp?.expand?.();}catch(e){}}});
+ window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&started){backToMenu();return;}keys[e.code]=true;if(e.code==='Space')fire();});
  window.addEventListener('keyup',e=>keys[e.code]=false);
  document.querySelectorAll('.touch button').forEach(b=>{let k=b.dataset.key;const down=e=>{e.preventDefault();keys[k]=true;if(k==='Space')fire();};const up=e=>{e.preventDefault();keys[k]=false;};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);});
  function fire(){if(ended||player.cool>0)return;player.cool=.29;bullets.push({x:player.x+(player.face>0?player.w:0),y:player.y+19,vx:player.face*630,life:1.2});}
@@ -127,6 +165,7 @@ html, body { overscroll-behavior: none; }
    player.x=Math.max(0,Math.min(world-player.w,player.x+player.vx*dt));player.vy+=1000*dt;player.y+=player.vy*dt;player.onGround=false;
    if(player.y+player.h>=ground){player.y=ground-player.h;player.vy=0;player.onGround=true;}
    for(const p of platforms){if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h-player.vy*dt<=p.y){player.y=p.y-player.h;player.vy=0;player.onGround=true;}}
+   if(healthPickup&&!healthPickup.collected&&rectHit(player,healthPickup)){healthPickup.collected=true;player.hp=Math.min(5,player.hp+1);score+=50;for(let i=0;i<12;i++)particles.push({x:healthPickup.x+13,y:healthPickup.y+12,vx:(Math.random()-.5)*170,vy:-Math.random()*180,life:.7});updateHud();}
    player.inv=Math.max(0,player.inv-dt);player.cool=Math.max(0,player.cool-dt);
    camera=Math.max(0,Math.min(world-W,player.x-W*.34));
    for(const b of bullets){b.x+=b.vx*dt;b.life-=dt;}
@@ -165,6 +204,8 @@ html, body { overscroll-behavior: none; }
    for(const p of platforms){let x=p.x-camera;if(x+p.w<0||x>W)continue;let pg=ctx.createLinearGradient(0,p.y,0,p.y+p.h);pg.addColorStop(0,theme.edge);pg.addColorStop(.25,theme.platform);pg.addColorStop(1,'#342f2b');ctx.fillStyle=pg;ctx.fillRect(x,p.y,p.w,p.h);ctx.fillStyle='#ffffff40';ctx.fillRect(x,p.y,p.w,3);for(let k=8;k<p.w;k+=22){ctx.fillStyle='#171c1a88';ctx.fillRect(x+k,p.y+6,3,5);}}
    // exit marker
    let ex=world-105-camera;if(ex>-20&&ex<W+20){ctx.fillStyle='#4d3324';ctx.fillRect(ex,ground-82,6,82);ctx.fillStyle='#e7d15e';ctx.beginPath();ctx.moveTo(ex+6,ground-80);ctx.lineTo(ex+64,ground-65);ctx.lineTo(ex+6,ground-49);ctx.fill();ctx.fillStyle='#f0e7b5';ctx.font='bold 14px Tahoma';ctx.fillText('خروج',ex-5,ground-95);}
+   // late-stage health pickup, floating above the last elevated platform
+   if(healthPickup&&!healthPickup.collected){const hx=healthPickup.x-camera,hy=healthPickup.y+Math.sin(performance.now()/220)*4;if(hx>-40&&hx<W+40){ctx.save();ctx.shadowColor='#ff4770';ctx.shadowBlur=22;ctx.fillStyle='#ff496a';ctx.beginPath();ctx.moveTo(hx+13,hy+25);ctx.bezierCurveTo(hx+8,hy+20,hx,hy+15,hx,hy+9);ctx.bezierCurveTo(hx,hy+1,hx+10,hy,hx+13,hy+7);ctx.bezierCurveTo(hx+18,hy-1,hx+27,hy+1,hx+27,hy+9);ctx.bezierCurveTo(hx+27,hy+15,hx+19,hy+22,hx+13,hy+25);ctx.fill();ctx.restore();ctx.fillStyle='#fff1dc';ctx.font='bold 15px Tahoma';ctx.fillText('+1',hx+5,hy-5);}}
    // enemies
    for(const e of enemies){if(!e.alive)continue;let x=e.x-camera;if(x<-50||x>W+50)continue;drawSoldier(x,e.y,e.dir,false);ctx.fillStyle='#1a2019bb';ctx.fillRect(x+3,e.y-8,25,4);ctx.fillStyle=e.hp>1?'#e9a34b':'#d65e48';ctx.fillRect(x+3,e.y-8,Math.max(3,25*e.hp/(e.hp>1?2:1)),4);}
    // bullets and particles
